@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#10152a">
+  <title>Blockbound — 3D Obby Race</title>
+  <style>
+    :root{--ink:#f7f8ff;--muted:#aab4d4;--panel:rgba(13,19,43,.86);--line:rgba(255,255,255,.15);--cyan:#64f3ff;--pink:#ff62b9;--gold:#ffd66b}
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10152a;color:var(--ink);font-family:Inter,ui-rounded,system-ui,-apple-system,Segoe UI,sans-serif}canvas{display:block}
+    #game{position:fixed;inset:0}#hud{position:fixed;inset:0;pointer-events:none}.panel{background:var(--panel);border:1px solid var(--line);box-shadow:0 12px 40px #05081766;backdrop-filter:blur(14px);border-radius:16px}
+    #brand{position:absolute;top:18px;left:18px;padding:12px 16px;font-weight:950;letter-spacing:.04em;font-size:17px}#brand span{color:var(--cyan)}#stats{position:absolute;top:18px;right:18px;padding:12px 15px;text-align:right;font-size:13px;line-height:1.7;color:var(--muted)}#stats b{color:var(--ink)}
+    #progressWrap{position:absolute;left:50%;top:20px;transform:translateX(-50%);width:min(360px,42vw);text-align:center}.progress-label{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 2px 6px #000}.progress{height:9px;margin-top:8px;background:#11182caa;border:1px solid #ffffff33;border-radius:20px;overflow:hidden}.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),#ab74ff,var(--pink));border-radius:20px;transition:width .25s}
+    #toast{position:absolute;top:87px;left:50%;transform:translate(-50%,-10px);padding:10px 17px;opacity:0;transition:.25s;font-weight:800;text-align:center}#toast.show{opacity:1;transform:translate(-50%,0)}#prompt{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);padding:11px 16px;font-size:13px;color:#e3e9ff;white-space:nowrap}kbd{padding:3px 6px;border:1px solid #ffffff40;border-radius:5px;background:#ffffff12;font:inherit;font-weight:900;color:white}
+    #menu{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#27396c99,#070b19df 75%);padding:18px}.card{width:min(560px,100%);padding:30px;border-radius:24px;background:rgba(13,19,43,.93);border:1px solid #ffffff24;box-shadow:0 30px 100px #0009;text-align:center}.eyebrow{font-size:11px;letter-spacing:.2em;color:var(--cyan);font-weight:900;text-transform:uppercase}.card h1{font-size:clamp(35px,8vw,60px);line-height:.98;margin:13px 0 12px;letter-spacing:-.06em}.card h1 span{color:var(--pink)}.card p{color:var(--muted);line-height:1.6;margin:0 auto 21px;max-width:430px}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:0;border-radius:12px;padding:13px 15px;font-size:14px;font-weight:900;color:#11152b;cursor:pointer;background:linear-gradient(135deg,#83f7ff,#8cb4ff);transition:transform .15s,filter .15s}.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}.btn.secondary{background:#242d4c;color:white;border:1px solid #ffffff1f}.btn.wide{grid-column:1/-1;background:linear-gradient(135deg,#ff80c8,#ffbf73)}.join{display:none;gap:8px;margin-top:12px}.join.open{display:flex}.join input{min-width:0;flex:1;background:#080d20;border:1px solid #ffffff2a;border-radius:10px;color:white;padding:12px;text-transform:uppercase;outline:none}.join input:focus{border-color:var(--cyan)}#menuHint{font-size:12px;color:#8f9ab9;margin-top:17px;min-height:18px}.small{font-size:11px!important;margin:13px auto 0!important}
+    #touch{display:none;position:fixed;inset:auto 0 18px;z-index:3;justify-content:space-between;padding:0 18px;pointer-events:none}.touchgroup{display:flex;gap:9px;align-items:end}.touchbtn{pointer-events:auto;width:54px;height:54px;border-radius:16px;border:1px solid #ffffff3d;color:white;background:#10182dcc;font-weight:900;font-size:18px;touch-action:none}.touchbtn.jump{width:72px;height:72px;background:#da51a7d9}.touchbtn:active{background:#42bdd9}
+    @media(max-width:650px){#brand{top:10px;left:10px;font-size:13px;padding:9px 11px}#stats{top:10px;right:10px;padding:8px 10px;font-size:11px}#progressWrap{top:69px;width:56vw}.card{padding:24px 18px}.buttons{grid-template-columns:1fr}.btn.wide{grid-column:auto}#prompt{bottom:105px;font-size:11px}#touch{display:flex}}
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="hud">
+    <div id="brand" class="panel">BLOCK<span>BOUND</span> <small style="font-size:10px;color:#aab4d4">OBBY RACE</small></div>
+    <div id="progressWrap"><div class="progress-label">Checkpoint <b id="cpText">0 / 20</b></div><div class="progress"><i id="progressBar"></i></div></div>
+    <div id="stats" class="panel"><div>⏱ <b id="timer">00:00.0</b></div><div>🏁 <b id="modeText">SOLO RUN</b></div><div>👥 <b id="players">1 player</b></div></div>
+    <div id="toast" class="panel"></div>
+    <div id="prompt" class="panel"><kbd>WASD</kbd> move &nbsp; <kbd>SPACE</kbd> jump &nbsp; mouse drag to look</div>
+  </div>
+  <div id="menu">
+    <div class="card">
+      <div class="eyebrow">A bright, blocky obstacle course</div>
+      <h1>BLOCK<span>BOUND</span></h1>
+      <p>Leap across a sky-high world of moving platforms, neon hazards, and 20 checkpoints. Race solo, challenge bots, or meet a friend with a room code.</p>
+      <div class="buttons">
+        <button class="btn" id="soloBtn">▶ &nbsp; SOLO RUN</button>
+        <button class="btn secondary" id="botBtn">⚡ &nbsp; RACE BOTS</button>
+        <button class="btn secondary" id="hostBtn">＋ &nbsp; HOST FRIEND RACE</button>
+        <button class="btn secondary" id="showJoinBtn">↗ &nbsp; JOIN WITH CODE</button>
+      </div>
+      <div class="join" id="joinRow"><input id="roomInput" maxlength="32" placeholder="ENTER FRIEND'S CODE"><button class="btn" id="joinBtn">JOIN</button></div>
+      <div id="menuHint">Move with WASD or arrows · Space to jump · R to return to your checkpoint</div>
+      <p class="small">Friend races use PeerJS's public signaling service. Both players need an internet connection; this demo has no dedicated game server.</p>
+    </div>
+  </div>
+  <div id="touch"><div class="touchgroup"><button class="touchbtn" data-key="KeyA">◀</button><button class="touchbtn" data-key="KeyW">▲</button><button class="touchbtn" data-key="KeyS">▼</button><button class="touchbtn" data-key="KeyD">▶</button></div><div class="touchgroup"><button class="touchbtn jump" data-key="Space">JUMP</button></div></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script>
+  (()=>{
+    'use strict';
+    const $=s=>document.querySelector(s), container=$('#game');
+    const scene=new THREE.Scene(); scene.background=new THREE.Color(0x87ceeb); scene.fog=new THREE.Fog(0x87ceeb,65,210);
+    const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,500);
+    const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;container.appendChild(renderer.domElement);
+    scene.add(new THREE.HemisphereLight(0xdff4ff,0x59607c,2));const sun=new THREE.DirectionalLight(0xfff0d7,3);sun.position.set(-15,32,28);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun);
+    const mat=(color,rough=.72,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+    const materials={white:mat(0xf5f2ee),skin:mat(0xe7a77b),dark:mat(0x20243c),blue:mat(0x3e79e8),gold:mat(0xffd75e),lava:mat(0xff4a66,.35),glass:mat(0x68edff,.25,.25)};
+    const boxGeo=new THREE.BoxGeometry(1,1,1), sphereGeo=new THREE.SphereGeometry(1,16,12);
+    function box(parent,x,y,z,w,h,d,material,cast=true){const m=new THREE.Mesh(boxGeo,material);m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m}
+    function sphere(parent,x,y,z,r,material){const m=new THREE.Mesh(sphereGeo,material);m.position.set(x,y,z);m.scale.set(r,r,r);m.castShadow=true;parent.add(m);return m}
+    // Floating pastel islands and a distant cloudscape.
+    const sky=new THREE.Mesh(new THREE.SphereGeometry(300,24,16),new THREE.MeshBasicMaterial({color:0x9bdcff,side:THREE.BackSide}));scene.add(sky);
+    for(let i=0;i<28;i++){const c=new THREE.Group();const x=(Math.random()-.5)*190,z=-20-Math.random()*210,y=20+Math.random()*65;sphere(c,0,0,0,1,mat(0xffffff));for(let j=0;j<4;j++)sphere(c,(j-1.5)*2.1,(Math.random()-.5)*.8,(Math.random()-.5)*1.5,1.3,mat(0xffffff));c.scale.set(1.5,0.65,1.2);c.position.set(x,y,z);scene.add(c)}
+    const platforms=[],checkpoints=[],moving=[];
+    function platform(x,y,z,w,d,color,opts={}){const mesh=box(scene,x,y,z,w,.7,d,mat(color,.55),true);mesh.userData={x,y,z,w,d,top:y+.35,type:opts.type||'normal',active:true};platforms.push(mesh);if(opts.moving)moving.push({mesh,baseX:x,baseZ:z,amp:opts.amp||3,speed:opts.speed||1,phase:Math.random()*6.28,axis:opts.axis||'x'});return mesh}
+    const colors=[0x4c9fff,0x8b77ff,0xff75b9,0xffb84e,0x6be0b2];
+    // Starter island and 20 intentionally spaced checkpoint islands, with stepping stones in between.
+    platform(0,0,5,12,12,0x477fe9);platform(0,.35,-3,8,7,0x56b6ff);
+    let lastX=0,lastZ=-3;
+    for(let i=1;i<=20;i++){
+      const z=-3-i*10.4,x=Math.sin(i*1.14)*5.5,color=colors[(i-1)%colors.length];
+      const midX=(lastX+x)*.5+(Math.cos(i*2.7)*1.3),midZ=(lastZ+z)*.5;
+      platform(midX,.25-(i%3)*.06,midZ,3.8,3.7,colors[i%colors.length],{moving:i%5===0,amp:2.2,speed:.8+i*.025,axis:i%10===0?'z':'x'});
+      if(i%4===0)platform(midX+1.6,.6,midZ-1.1,2.1,2.1,0x3e465f,{type:'hazard'});
+      platform(x,.25,z,8,7,color);
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(1.6,.13,10,32),new THREE.MeshStandardMaterial({color:0xfff070,emissive:0xff9f22,emissiveIntensity:.75,metalness:.25,roughness:.3}));ring.position.set(x,1.55,z);ring.rotation.x=Math.PI/2;scene.add(ring);
+      const post=box(scene,x-3.1,1.35,z, .32,2.2,.32,mat(0xffffff));box(scene,x-3.1,2.5,z,.9,.28,.32,mat(0xfff070));
+      checkpoints.push({x,y:.65,z,ring,number:i,lit:false});lastX=x;lastZ=z;
+    }
+    platform(lastX,.4,lastZ-8,11,10,0x62dfb5);
+    // Animated finish arch.
+    const finishZ=lastZ-8;for(let s of [-1,1])box(scene,lastX+s*4,2.4,finishZ, .65,4.7,.65,mat(0xff63c5));box(scene,lastX,4.65,finishZ,8.6,.65,.65,mat(0xffe267));
+    const finishText=document.createElement('div');finishText.textContent='FINISH!';finishText.style.cssText='position:absolute;color:#fff;font:bold 20px system-ui;letter-spacing:5px;text-shadow:0 3px 12px #a24';
+    // Decorative hazard beacons and water below.
+    const sea=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({color:0x38bde2,roughness:.27,metalness:.15,transparent:true,opacity:.88}));sea.rotation.x=-Math.PI/2;sea.position.set(0,-12,-80);scene.add(sea);
+    // Blocky toy-like avatar with articulated parts and face details.
+    function makeAvatar({shirt=0x345ee8,pants=0x273253,skin=0xe7a77b,accent=0xffd75e,name='Runner'}={}){
+      const root=new THREE.Group(),visual=new THREE.Group();root.add(visual);const shirtM=mat(shirt),pantsM=mat(pants),skinM=mat(skin),hairM=mat(0x34251f);
+      box(visual,0,1.55,0,.92,1.05,.48,shirtM);box(visual,0,2.48,0,.72,.72,.66,skinM);box(visual,0,2.91,0,.75,.19,.68,hairM);
+      box(visual,-.18,2.51,.34,.09,.09,.045,mat(0x252b3e),false);box(visual,.18,2.51,.34,.09,.09,.045,mat(0x252b3e),false);box(visual,0,2.34,.35,.17,.045,.04,mat(0x9b4950),false);
+      const arms=[];for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*.61,1.93,0);visual.add(pivot);box(pivot,0,-.43,0,.34,.85,.38,shirtM);box(pivot,0,-.91,0,.33,.2,.34,skinM);arms.push(pivot)}
+      const legs=[];for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*.25,1.02,0);visual.add(pivot);box(pivot,0,-.39,0,.4,.8,.42,pantsM);box(pivot,0,-.86,.06,.43,.22,.57,mat(accent));legs.push(pivot)}
+      root.userData={visual,arms,legs,name,anim:0};root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(root);return root;
+    }
+    const player=makeAvatar({name:'You'});player.position.set(0,.45,5);
+    let bots=[],remotePlayers=new Map(),connection=null,peer=null,host=false,gameStarted=false,gameMode='SOLO RUN',startTime=0,elapsed=0,checkpoint=0,toastTimer=0;
+    const keys=new Set(),velocity=new THREE.Vector3(),forward=new THREE.Vector3(0,0,-1),right=new THREE.Vector3(1,0,0);let yaw=0,pitch=-.12,grounded=false,coyote=0,lookPointer=false,lastBroadcast=0;
+    const toast=(text)=>{const t=$('#toast');t.textContent=text;t.classList.add('show');toastTimer=2.2};
+    const playerPos=()=>({x:player.position.x,y:player.position.y,z:player.position.z,ry:player.rotation.y,cp:checkpoint});
+    function resetPlayer(message='Back to checkpoint!'){const cp=checkpoints[Math.max(0,checkpoint-1)];player.position.set(cp?cp.x:0,cp?cp.y+.5:.5,cp?cp.z:5);velocity.set(0,0,0);toast(message)}
+    function clearBots(){for(const b of bots)scene.remove(b.root);bots=[]}
+    function start(mode){gameMode=mode;$('#modeText').textContent=mode;$('#menu').style.display='none';gameStarted=true;startTime=performance.now();elapsed=0;checkpoint=0;$('#cpText').textContent='0 / 20';$('#progressBar').style.width='0%';player.position.set(0,.45,5);player.rotation.set(0,0,0);velocity.set(0,0,0);clearBots();if(mode==='BOT RACE')spawnBots();toast(mode==='BOT RACE'?'Bots are off! Race to the finish.':'Run started — good luck!');}
+    function spawnBots(){for(let i=0;i<3;i++){const root=makeAvatar({name:['Nova','Byte','Rex'][i],shirt:[0xe84f8b,0x33b7a3,0xf2a93b][i],pants:0x252b47,skin:[0xb87951,0xefbb91,0x9a654d][i],accent:0xe9ebff});root.position.set((i-1)*1.5,.45,5.8+i);bots.push({root,progress:0,speed:.65+Math.random()*.27,phase:Math.random()*6})}}
+    function moveBot(bot,dt){bot.progress=Math.min(21,bot.progress+dt*bot.speed);const n=Math.min(20,Math.floor(bot.progress)),frac=bot.progress-n;const a=n===0?{x:(bots.indexOf(bot)-1)*1.5,z:5}:{x:checkpoints[n-1].x,z:checkpoints[n-1].z};const b=n>=20?{x:lastX,z:finishZ}:{x:checkpoints[n].x,z:checkpoints[n].z};bot.root.position.set(THREE.MathUtils.lerp(a.x,b.x,frac),.45+Math.abs(Math.sin(frac*Math.PI))*1.8,b.z===5?5:THREE.MathUtils.lerp(a.z,b.z,frac));bot.root.rotation.y=Math.atan2(b.x-a.x,-(b.z-a.z));animateAvatar(bot.root,dt,bot.speed*7)}
+    function animateAvatar(root,dt,speed){const u=root.userData;u.anim+=dt*speed;const swing=Math.sin(u.anim)*.55;u.legs[0].rotation.x=swing;u.legs[1].rotation.x=-swing;u.arms[0].rotation.x=-swing*.8;u.arms[1].rotation.x=swing*.8}
+    function onData(data){if(!data||typeof data!=='object')return;if(data.type==='state'&&data.id){let avatar=remotePlayers.get(data.id);if(!avatar){avatar=makeAvatar({name:data.name||'Friend',shirt:0xff62b9,pants:0x343451,skin:0xd49772,accent:0x68edff});remotePlayers.set(data.id,avatar);$('#players').textContent=(1+remotePlayers.size)+' players'}avatar.position.set(data.x,data.y,data.z);avatar.rotation.y=data.ry||0;avatar.userData.target={x:data.x,y:data.y,z:data.z,ry:data.ry||0};if(data.cp>checkpoint)toast('Your friend reached checkpoint '+data.cp+'!')}else if(data.type==='hello'){toast((data.name||'Friend')+' joined the race!')}}
+    function send(data){if(connection&&connection.open)connection.send(data)}
+    async function hostRace(){if(!window.Peer){$('#menuHint').textContent='PeerJS could not load. Check your internet connection.';return}$('#menuHint').textContent='Connecting to the friend lobby…';try{peer=new Peer(undefined,{debug:1});peer.on('open',id=>{host=true;const code=id.toUpperCase();$('#menuHint').innerHTML='Your friend code: <b style="color:#64f3ff;font-size:16px">'+code+'</b> — share it with your friend.';start('FRIEND RACE');peer.on('connection',conn=>{connection=conn;conn.on('open',()=>{conn.send({type:'hello',name:'A friend'});toast('Friend connected!');$('#players').textContent='2 players'});conn.on('data',onData);conn.on('close',()=>{$('#players').textContent='1 player';toast('Friend disconnected')})})});peer.on('error',e=>{$('#menuHint').textContent='Lobby error: '+e.type+'. Try hosting again.'})}catch(e){$('#menuHint').textContent='Could not start friend lobby. Please retry.'}}
+    function joinRace(){if(!window.Peer){$('#menuHint').textContent='PeerJS could not load. Check your internet connection.';return}const code=$('#roomInput').value.trim();if(!code){$('#menuHint').textContent='Enter the host code first.';return}$('#menuHint').textContent='Connecting to '+code+'…';try{peer=new Peer(undefined,{debug:1});peer.on('open',()=>{connection=peer.connect(code,{reliable:true});connection.on('open',()=>{host=false;connection.send({type:'hello',name:'A friend'});connection.on('data',onData);connection.on('close',()=>toast('Friend disconnected'));start('FRIEND RACE');$('#menuHint').textContent='Connected! Race your friend.';$('#players').textContent='2 players'});connection.on('error',()=>$('#menuHint').textContent='Could not connect. Check the code and try again.')});peer.on('error',e=>$('#menuHint').textContent='Connection error: '+e.type+'. Check the code and retry.')}catch(e){$('#menuHint').textContent='Could not connect. Please retry.'}}
+    $('#soloBtn').onclick=()=>start('SOLO RUN');$('#botBtn').onclick=()=>start('BOT RACE');$('#hostBtn').onclick=hostRace;$('#showJoinBtn').onclick=()=>{$('#joinRow').classList.toggle('open');$('#roomInput').focus()};$('#joinBtn').onclick=joinRace;$('#roomInput').addEventListener('keydown',e=>{if(e.key==='Enter')joinRace()});
+    addEventListener('keydown',e=>{keys.add(e.code);if(e.code==='Space')e.preventDefault();if(e.code==='KeyR'&&gameStarted)resetPlayer()});addEventListener('keyup',e=>keys.delete(e.code));document.querySelectorAll('.touchbtn').forEach(b=>{const code=b.dataset.key;const down=e=>{e.preventDefault();keys.add(code)},up=e=>{e.preventDefault();keys.delete(code)};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)});
+    let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.button===0&&gameStarted){dragging=true;lastX=e.clientX;lastY=e.clientY}});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(dragging){yaw-=(e.clientX-lastX)*.004;pitch=THREE.MathUtils.clamp(pitch-(e.clientY-lastY)*.003,-.6,.4);lastX=e.clientX;lastY=e.clientY}});
+    function update(dt,now){if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('#toast').classList.remove('show')}
+      for(const m of moving){const u=m.mesh.userData,t=now*.001*m.speed+m.phase;const v=Math.sin(t)*m.amp;if(m.axis==='x')m.mesh.position.x=m.baseX+v;else m.mesh.position.z=m.baseZ+v}
+      if(gameStarted){elapsed=(now-startTime)/1000;const mm=Math.floor(elapsed/60),ss=(elapsed%60).toFixed(1).padStart(4,'0');$('#timer').textContent=String(mm).padStart(2,'0')+':'+ss;
+        let fwd=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0),side=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);const dir=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),strafe=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));const wish=dir.multiplyScalar(fwd).add(strafe.multiplyScalar(side));if(wish.lengthSq()>0)wish.normalize();const speed=7.8;velocity.x=THREE.MathUtils.damp(velocity.x,wish.x*speed,12,dt);velocity.z=THREE.MathUtils.damp(velocity.z,wish.z*speed,12,dt);
+        if(grounded)coyote=.12;else coyote-=dt;if((keys.has('Space')||keys.has('ArrowUp')&&false)&&coyote>0){velocity.y=9.6;grounded=false;coyote=0;keys.delete('Space')}
+        velocity.y-=24*dt;player.position.x+=velocity.x*dt;player.position.z+=velocity.z*dt;player.position.y+=velocity.y*dt;grounded=false;
+        const px=player.position.x,pz=player.position.z,foot=player.position.y-.45;
+        for(const p of platforms){const u=p.userData;if(Math.abs(px-p.position.x)<u.w*.5+.28&&Math.abs(pz-p.position.z)<u.d*.5+.28){if(u.type==='hazard'&&foot<u.top+1.5&&foot>u.top-.3){resetPlayer('Ouch! Back to your checkpoint.');break}if(velocity.y<=0&&foot<=u.top+.16&&foot>=u.top-.45){player.position.y=u.top+.45;velocity.y=0;grounded=true}}}
+        if(player.position.y< -9)resetPlayer();
+        const cp=checkpoints[checkpoint];if(cp&&Math.hypot(player.position.x-cp.x,player.position.z-cp.z)<3.35&&player.position.y<cp.y+3){cp.lit=true;cp.ring.material.color.set(0x74ffb2);cp.ring.material.emissive.set(0x31ff88);checkpoint++;$('#cpText').textContent=checkpoint+' / 20';$('#progressBar').style.width=(checkpoint/20*100)+'%';toast(checkpoint===20?'All checkpoints! The finish is ahead!':'Checkpoint '+checkpoint+' reached!')}
+        if(checkpoint>=20&&Math.abs(player.position.z-finishZ)<5&&Math.abs(player.position.x-lastX)<5&&player.position.y<8){gameStarted=false;toast('🏆 FINISHED in '+$('#timer').textContent+'!');$('#menuHint').textContent='You finished in '+$('#timer').textContent+'. Run it again and beat your time!';setTimeout(()=>$('#menu').style.display='grid',1600)}
+        player.rotation.y=yaw;const movingNow=Math.abs(velocity.x)+Math.abs(velocity.z)>.4;animateAvatar(player,dt,movingNow?8:1.2);if(!grounded)player.userData.legs[0].rotation.x=-.35;
+        for(const b of bots)moveBot(b,dt);for(const [id,a] of remotePlayers){const t=a.userData.target;if(t){a.position.lerp(new THREE.Vector3(t.x,t.y,t.z),Math.min(1,dt*12));a.rotation.y=THREE.MathUtils.damp(a.rotation.y,t.ry,10,dt);animateAvatar(a,dt,5)}}
+        if(connection&&connection.open&&now-lastBroadcast>65){lastBroadcast=now;connection.send({type:'state',...playerPos(),id:peer&&peer.id,name:'Runner'})}
+      }
+      const target=new THREE.Vector3(player.position.x,player.position.y+1.5,player.position.z);const camDist=10;camera.position.set(target.x+Math.sin(yaw)*camDist*Math.cos(pitch),target.y+4+Math.sin(pitch)*camDist,target.z+Math.cos(yaw)*camDist*Math.cos(pitch));camera.lookAt(target);
+    }
+    let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;update(dt,now);renderer.render(scene,camera)}requestAnimationFrame(loop);
+    addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+  })();
+  </script>
+</body>
+</html>
